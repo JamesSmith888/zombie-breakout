@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05090d">
+<title>尸潮突围：零号疫区 · Zombie Breakout</title>
+<meta name="description" content="横版 2D 丧尸突围游戏：默认手枪、枪械随装备切换（手枪/霰弹枪/冲锋枪/步枪）、自动射击、随机强化血清、蓝紫装备掉落、三种感染者、小 Boss 屠夫与大 Boss 疫变暴君。">
+<link rel="stylesheet" href="css/style.css?v=20261223k">
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas" width="1280" height="720" aria-label="尸潮突围游戏画面"></canvas>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="portrait" aria-hidden="true">
+          <svg viewBox="0 0 64 64">
+            <defs>
+              <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#183541"/><stop offset="1" stop-color="#091319"/></linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="30" fill="url(#pg)" stroke="#2f5968" stroke-width="2"/>
+            <path d="M14 50 C17 37 23 32 32 32 C41 32 47 37 50 50 L46 58 L18 58 Z" fill="#1d3d4a" stroke="#071014" stroke-width="2"/>
+            <path d="M17 27 C17 14 25 8 33 8 C42 8 48 15 48 27 C48 35 43 41 33 42 C24 42 18 36 17 27 Z" fill="#142c37" stroke="#071014" stroke-width="2.5"/>
+            <path d="M22 24 C26 21 36 21 43 23 L42 30 C36 28 27 28 23 31 Z" fill="#5fe6ff"/>
+            <path d="M26 33 H39 V42 C36 45 29 45 26 42 Z" fill="#1c2b33" stroke="#071014" stroke-width="1.5"/>
+            <path d="M18 44 C26 48 36 47 48 42" fill="none" stroke="#f06a32" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="vitals">
+          <div class="vital-row"><span class="pname">渡鸦</span><span class="role-chip">幸存者</span><span class="room-chip" id="hudRoomTag">A-01</span></div>
+          <div class="hpbar"><div class="hp-lag" id="hpLag"></div><div class="hp-fill" id="hpFill"></div><span class="hp-text" id="hpText">100 / 100</span></div>
+          <div class="subvitals">
+            <div class="dash-wrap"><span>翻滚</span><div class="dashbar"><i id="dashFill"></i></div></div>
+            <span class="mini-chip" id="armorChip">减伤 0%</span>
+            <span class="mini-chip" id="dpsChip">DPS 79</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="room-track" id="roomTrack"></div>
+        <div class="room-status"><span class="room-name" id="roomName">废弃地铁口</span><span class="wave-text" id="waveText">第 1 / 2 波</span></div>
+        <div class="bossbar hidden" id="bossBar">
+          <div class="boss-head"><span class="boss-tag" id="bossTag">小 BOSS</span><span class="boss-name" id="bossName">屠夫</span><span class="boss-phase" id="bossPhase">精英</span></div>
+          <div class="boss-sub" id="bossSub">精英变异体 · 巢穴守卫</div>
+          <div class="bosshp"><div class="boss-lag" id="bossLag"></div><div class="boss-fill" id="bossFill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="hud-btns">
+          <button id="btnBag" class="hbtn" title="打开背包 (I)"><span class="hbtn-glyph">包</span><span class="hbtn-label">背包</span><span class="kbd">I</span></button>
+          <button id="btnSound" class="hbtn icon" title="声音开关 (M)" aria-label="声音开关">♪</button>
+          <button id="btnPause" class="hbtn icon" title="暂停 (Esc)" aria-label="暂停">Ⅱ</button>
+        </div>
+        <div class="equip-strip" id="equipStrip" title="当前装备（点击打开背包）"></div>
+      </div>
+    </div>
+
+    <div id="bigBanner" class="big-banner">
+      <div class="bb-code" id="bbCode">A-01</div>
+      <div class="bb-title" id="bbTitle">废弃地铁口</div>
+      <div class="bb-sub" id="bbSub">地面 · 感染爆发第 7 天</div>
+    </div>
+
+    <div id="buffDock" class="buff-dock"></div>
+    <div id="toasts" class="toasts"></div>
+
+    <div id="hintBar" class="hint-bar">
+      <span><kbd>A</kbd><kbd>D</kbd> 移动</span>
+      <span><kbd>W</kbd> / <kbd>空格</kbd> 跳跃 · 二段跳</span>
+      <span><kbd>S</kbd> + <kbd>空格</kbd> 下平台</span>
+      <span><kbd>Shift</kbd> / <kbd>K</kbd> 翻滚</span>
+      <span><kbd>I</kbd> 背包</span>
+      <span><kbd>Esc</kbd> 暂停</span>
+    </div>
+
+    <div id="touchControls" class="touch-controls" aria-hidden="true">
+      <div class="tc-left">
+        <button data-touch="left" class="tc-btn">◀</button>
+        <button data-touch="right" class="tc-btn">▶</button>
+      </div>
+      <div class="tc-right">
+        <button data-touch="down" class="tc-btn small">▼</button>
+        <button data-touch="dash" class="tc-btn">翻滚</button>
+        <button data-touch="jump" class="tc-btn big">跳</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 开始界面 ================= -->
+  <div id="startScreen" class="screen start-screen">
+    <div class="start-shade"></div>
+    <div class="start-inner">
+      <header class="start-top">
+        <div class="brand">
+          <span class="brand-mark">Z</span>
+          <div><b>ZOMBIE BREAKOUT</b><small>零号疫区 · 单关完整版</small></div>
+        </div>
+        <div class="start-links">
+          <button id="btnForceLandscapeTop" class="ghost-btn" title="一键强制横屏 / 全屏">⛶ 横屏</button>
+          <button id="btnTitleArt" class="ghost-btn">设定集 ↗</button>
+          <button id="btnTitleCodex" class="ghost-btn">装备图鉴</button>
+          <button id="btnTitleSound" class="ghost-btn" title="音效开关">音效：开</button>
+        </div>
+      </header>
+
+      <main class="start-main">
+        <div class="start-copy">
+          <div class="eyebrow"><i></i>横版 2D · 丧尸突围 · 肉鸽强化</div>
+          <h1 class="logo">尸潮突围<span class="logo-sub">零号疫区</span></h1>
+          <p class="tagline">一把随装备换形的枪，一条通往零号疫源的路。<br>默认手枪出发，捡到霰弹枪、冲锋枪或步枪就换一种打法。</p>
+          <div class="start-cta">
+            <button id="btnStart" class="primary-btn"><span class="btn-kicker">开始行动</span><span class="btn-sub">ENTER THE ZERO ZONE</span></button>
+            <button id="btnHow" class="secondary-btn">行动简报</button>
+          </div>
+          <div class="feature-row">
+            <div class="feature"><b>15</b><span>连续区域</span></div>
+            <div class="feature"><b>03</b><span>感染者兵种</span></div>
+            <div class="feature"><b>02</b><span>首领战</span></div>
+            <div class="feature"><b>04</b><span>枪械外形</span></div>
+            <div class="feature"><b>13</b><span>随机强化</span></div>
+          </div>
+        </div>
+
+        <aside class="brief-card" id="briefCard">
+          <div class="brief-head"><span>行动简报</span><small>SECTOR 0 · 单关</small></div>
+          <div class="route-line">
+            <div class="route-step"><b>A</b><span>A–G</span><i>7 房小怪</i></div>
+            <em></em>
+            <div class="route-step boss"><b>H</b><span>H–N</span><i>7 房精英</i></div>
+            <em></em>
+            <div class="route-step boss final"><b>O</b><span>零号</span><i>最终 Boss</i></div>
+          </div>
+          <div class="brief-controls">
+            <div><kbd>◀</kbd><kbd>▶</kbd><span>左右移动</span></div>
+            <div><kbd>跳</kbd><span>跳跃 · 空中再点一次二段跳</span></div>
+            <div><kbd>▼</kbd> + <kbd>跳</kbd><span>从平台落下</span></div>
+            <div><kbd>翻滚</kbd><span>短暂无敌，穿过弹幕</span></div>
+            <div><kbd>包</kbd><span>右上角打开战术背包</span></div>
+          </div>
+          <div class="brief-note"><span class="dot cyan"></span>默认携带制式手枪，自动锁定最近目标开火；换装霰弹枪、冲锋枪或步枪后，角色手中的枪械外形与射击方式同步改变。左手移动，右手跳跃 / 翻滚。</div>
+          <div class="brief-rarity">
+            <span class="br-label">当前掉落</span>
+            <span class="rarity-chip blue">稀有 · 蓝</span>
+            <span class="rarity-chip purple">史诗 · 紫</span>
+            <span class="rarity-chip locked">传说 / 神话 · 待开放</span>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="start-foot">
+        <span>移动端横屏 · 触屏操作</span>
+        <span>v1.2 · 15 房：7 小怪 → 7 小 Boss → 最终 Boss</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= 暂停 ================= -->
+  <div id="pauseScreen" class="screen overlay-screen hidden">
+    <div class="modal pause-modal">
+      <div class="modal-kicker">PAUSED</div>
+      <h2>行动暂停</h2>
+      <p class="modal-sub">呼吸一下。外面那些东西不会等你。</p>
+      <div class="pause-grid">
+        <div class="pause-controls">
+          <div><kbd>◀</kbd><kbd>▶</kbd><span>左右移动</span></div>
+          <div><kbd>跳</kbd><span>跳跃 · 二段跳</span></div>
+          <div><kbd>▼</kbd> + <kbd>跳</kbd><span>下平台</span></div>
+          <div><kbd>翻滚</kbd><span>短暂无敌</span></div>
+          <div><span class="pc-note">电脑端：A/D 移动 · W/空格 跳跃 · Shift/K 翻滚 · I 背包</span></div>
+        </div>
+        <div class="pause-summary" id="pauseSummary"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnResume" class="primary-btn small">继续行动</button>
+        <button id="btnRestartPause" class="secondary-btn">重新开始</button>
+        <button id="btnQuit" class="ghost-btn danger">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 背包 ================= -->
+  <div id="inventoryScreen" class="screen overlay-screen hidden">
+    <div class="modal inventory-modal">
+      <div class="inv-head">
+        <div><div class="modal-kicker">LOADOUT</div><h2>战术背包</h2></div>
+        <div class="inv-head-right">
+          <span class="inv-paused">游戏已暂停</span>
+          <button id="btnInvCodex" class="ghost-btn">装备图鉴</button>
+          <button id="btnInvClose" class="icon-close" aria-label="关闭背包">×</button>
+        </div>
+      </div>
+      <div class="inv-body">
+        <section class="inv-equipped">
+          <h3>已装备 <small>点击查看</small></h3>
+          <div id="invEquipped" class="equipped-list"></div>
+        </section>
+        <section class="inv-bag">
+          <h3>背包 <small id="invBagCount">0 / 12</small></h3>
+          <div id="invBag" class="bag-grid"></div>
+          <p class="inv-tip">装备会自动拾取；更强的装备会自动替换，旧装备退回背包。点击背包物品查看与当前装备的对比，再决定是否手动换装。</p>
+        </section>
+        <section class="inv-detail-sec">
+          <h3>装备详情</h3>
+          <div id="invDetail" class="item-detail"></div>
+        </section>
+        <section class="inv-stats-sec">
+          <h3>当前属性</h3>
+          <div id="invStats" class="stats-grid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 强化三选一 ================= -->
+  <div id="buffScreen" class="screen overlay-screen buff-screen hidden">
+    <div class="buff-wrap">
+      <div class="modal-kicker">SUPPLY CACHE</div>
+      <h2>选择强化血清</h2>
+      <p class="modal-sub">补给箱已开启：选择一针血清，然后继续深入。<span class="heal-note">已恢复 40 点生命</span></p>
+      <div id="buffCards" class="buff-cards"></div>
+      <div class="buff-foot">点击卡片选择 · 强化永久生效直到本次行动结束</div>
+    </div>
+  </div>
+
+  <!-- ================= 图鉴 ================= -->
+  <div id="codexScreen" class="screen overlay-screen hidden">
+    <div class="modal codex-modal">
+      <div class="inv-head">
+        <div><div class="modal-kicker">CODEX</div><h2>装备图鉴</h2></div>
+        <button id="btnCodexClose" class="icon-close" aria-label="关闭图鉴">×</button>
+      </div>
+      <div id="codexBody" class="codex-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= 失败 ================= -->
+  <div id="gameoverScreen" class="screen overlay-screen result-screen hidden">
+    <div class="modal result-modal lose">
+      <div class="result-stamp">K.I.A.</div>
+      <div class="modal-kicker">MISSION FAILED</div>
+      <h2>行动失败</h2>
+      <p class="modal-sub" id="goSub">被 感染者 击杀</p>
+      <div id="goStats" class="result-stats"></div>
+      <div class="modal-actions">
+        <button id="btnRetry" class="primary-btn small">重新部署</button>
+        <button id="btnGoTitle" class="ghost-btn">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 通关 ================= -->
+  <div id="victoryScreen" class="screen overlay-screen result-screen hidden">
+    <div class="modal result-modal win">
+      <div class="result-stamp win-stamp">CLEARED</div>
+      <div class="modal-kicker">ZONE PURIFIED</div>
+      <h2>疫区已净化</h2>
+      <p class="modal-sub">零号疫源停止脉动，整片区域的感染者正在倒下。</p>
+      <div class="victory-top">
+        <div class="rating-box"><span>行动评级</span><b id="vicRating">S</b></div>
+        <div id="vicStats" class="result-stats"></div>
+      </div>
+      <div class="victory-loot">
+        <h3>本次行动收获</h3>
+        <div id="vicLoot" class="loot-summary"></div>
+      </div>
+      <div class="modal-actions">
+        <button id="btnAgain" class="primary-btn small">再次行动</button>
+        <button id="btnVicTitle" class="ghost-btn">返回标题</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="fadeOverlay"></div>
+</div>
+
+<!-- 竖屏提示：点一键强制横屏，电脑与手机均可用 -->
+<div id="rotateHint" class="rotate-hint" aria-hidden="true">
+  <div class="rot-icon"></div>
+  <div>横屏游玩体验更佳</div>
+  <small>点击下方按钮一键强制横屏，电脑端同样适用</small>
+  <div class="rotate-actions">
+    <button id="btnForceLandscape" class="primary-btn small">一键强制横屏</button>
+    <button id="btnPlayAnyway" class="ghost-btn">直接在当前窗口游玩</button>
+  </div>
+</div>
+
+<script src="js/config.js?v=20261223k"></script>
+<script src="js/audio.js?v=20261223k"></script>
+<script src="js/anim.js?v=20261223k"></script>
+<script src="js/scenery.js?v=20261223k"></script>
+<script src="js/game.js?v=20261223k"></script>
+</body>
+</html>

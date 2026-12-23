@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"></head><body>
+<canvas id="c"></canvas>
+<script src="../js/config.js"></script>
+<script src="../js/anim.js"></script>
+<script>
+window.__sheets = {};
+window.addEventListener('load', () => {
+  const c = document.getElementById('c');
+  ['player','shambler','runner','spitter','butcher','tyrant'].forEach((id) => {
+    ZB.ANIM.drawPoseSheet(c, id);
+    window.__sheets[id] = c.toDataURL('image/png');
+  });
+  ZB.ANIM.drawWeaponLineup(c);
+  window.__sheets.weapons = c.toDataURL('image/png');
+  window.__ready = true;
+});
+</script>
+</body></html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>尸潮突围 · 动作与武器设定集</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; padding: 0; background: radial-gradient(ellipse at 50% 0%, #16232e 0%, #080e14 55%, #03060a 100%); color: #e9f3f6;
+    font-family: "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif; font-size: clamp(11px, 1.35vw, 15px); line-height: 1.5; overflow-x: hidden; }
+  #wrap { max-width: 1240px; margin: 0 auto; padding: 18px 20px 40px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(140,185,205,.18); padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; background: linear-gradient(145deg,#ff8a45,#b52d1e); color: #170a06; font-weight: 900; font-family: "Arial Black",Impact,sans-serif; font-size: 21px; transform: skewX(-6deg); }
+  .brand b { display: block; font-size: 16px; letter-spacing: 1px; }
+  .brand small { display: block; font-size: 11px; color: #8fa8b5; letter-spacing: 1px; }
+  .btn { padding: 7px 14px; border-radius: 8px; border: 1px solid rgba(150,190,205,.28); background: rgba(12,24,33,.7); color: #e6f3f7; font-size: 12.5px; font-weight: 800; text-decoration: none; cursor: pointer; transition: .15s; }
+  .btn:hover { border-color: rgba(99,232,255,.6); background: rgba(20,38,48,.9); }
+  .btn.active { color: #ffd9a8; border-color: rgba(255,150,80,.7); background: rgba(255,122,60,.16); }
+  h2 { margin: 0 0 10px; font-size: 17px; letter-spacing: 1.5px; display: flex; align-items: baseline; gap: 10px; }
+  h2 small { font-size: 11px; color: #8fa8b5; font-weight: 600; letter-spacing: 0; }
+  h3 { margin: 0 0 8px; font-size: 14px; letter-spacing: 1px; }
+  section { margin-bottom: 22px; }
+  .panel { background: rgba(10,19,27,.72); border: 1px solid rgba(140,185,205,.18); border-radius: 14px; padding: 14px; }
+  .panel canvas, .panel img { display: block; width: 100%; height: auto; border-radius: 9px; border: 1px solid rgba(130,170,190,.15); background: #070d12; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .char-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .live-meta { color: #9fb6c2; font-size: 12px; margin: 0 0 10px; min-height: 36px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .chip { padding: 4px 9px; border-radius: 999px; border: 1px solid rgba(140,180,200,.22); background: rgba(6,13,18,.6); font-size: 11px; font-weight: 800; color: #a9bfca; }
+  .chip b { color: #ffb37a; margin-left: 5px; font-weight: 900; }
+  .note { font-size: 11.5px; color: #7f98a5; margin-top: 8px; }
+  .dl { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11.5px; color: #8fefff; text-decoration: none; font-weight: 800; }
+  .dl:hover { text-decoration: underline; }
+  @media (max-width: 720px) { .char-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <div class="brand">
+      <span class="brand-mark">Z</span>
+      <div><b>尸潮突围 · 动作与武器设定集</b><small>ZOMBIE BREAKOUT · POSE &amp; WEAPON SHEETS</small></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <a class="btn" href="index.html">← 返回游戏</a>
+      <a class="btn" href="assets/pose-sheets/weapons.png" download>下载武器外形图</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>武器外形 <small>默认手枪；换装武器后，角色手中的枪械外形与射击方式同步改变</small></h2>
+    <div class="panel"><canvas id="weaponCanvas"></canvas></div>
+  </section>
+
+  <section>
+    <h2>角色动作与关键姿势 <small>同一套骨骼关键帧实时插值，覆盖待机 / 移动 / 起手 / 攻击 / 受击 / 倒地</small></h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="char-grid">
+      <div class="panel">
+        <h3 id="charTitle"></h3>
+        <p class="live-meta" id="charDesc"></p>
+        <canvas id="liveCanvas" width="760" height="300"></canvas>
+        <div class="chips" id="gunPicker"></div>
+        <div class="chips" id="actionChips"></div>
+        <div class="note" id="liveNote"></div>
+      </div>
+      <div class="panel">
+        <h3>关键姿势图（Pose Sheet）</h3>
+        <img id="sheetImg" src="assets/pose-sheets/player.png" alt="关键姿势图">
+        <div class="chips" id="actionSummary"></div>
+        <a class="dl" id="sheetDl" href="assets/pose-sheets/player.png" download>↓ 下载该角色姿势图 PNG</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="js/config.js?v=20261223k"></script>
+<script src="js/anim.js?v=20261223k"></script>
+<script>
+(function () {
+  'use strict';
+  const C = ZB.CONFIG, A = ZB.ANIM;
+  const ids = ['player', 'shambler', 'runner', 'spitter', 'butcher', 'tyrant'];
+  let current = 'player', gunType = 'pistol', clock = 0, last = 0;
+  const $ = (id) => document.getElementById(id);
+  const tabs = $('tabs'), live = $('liveCanvas'), lctx = live.getContext('2d');
+
+  // 武器外形总览
+  A.drawWeaponLineup($('weaponCanvas'));
+
+  ids.forEach((id) => {
+    const b = document.createElement('button');
+    b.className = 'btn' + (id === current ? ' active' : '');
+    b.textContent = A.CHARACTER_META[id].name;
+    b.dataset.id = id;
+    b.addEventListener('click', () => select(id));
+    tabs.appendChild(b);
+  });
+
+  function select(id) {
+    current = id;
+    Array.from(tabs.children).forEach((b) => b.classList.toggle('active', b.dataset.id === id));
+    const meta = A.CHARACTER_META[id];
+    $('charTitle').textContent = meta.name + ' · ' + meta.role;
+    $('charDesc').textContent = meta.tag + ' ｜ ' + meta.desc;
+    $('sheetImg').src = 'assets/pose-sheets/' + id + '.png';
+    $('sheetDl').href = 'assets/pose-sheets/' + id + '.png';
+    $('sheetDl').textContent = '↓ 下载 ' + meta.name + ' 姿势图 PNG';
+    $('gunPicker').innerHTML = id === 'player'
+      ? C.GUN_TYPE_ORDER.map((g) => `<button class="btn ${g === gunType ? 'active' : ''}" data-gun="${g}">${C.GUNS[g].glyph} ${C.GUNS[g].name}</button>`).join('')
+      : '';
+    Array.from($('gunPicker').children).forEach((b) => {
+      b.addEventListener('click', () => {
+        gunType = b.dataset.gun;
+        Array.from($('gunPicker').children).forEach((x) => x.classList.toggle('active', x.dataset.gun === gunType));
+      });
+    });
+    const actions = A.getActionSummary(id);
+    $('actionChips').innerHTML = actions.map((a) => `<span class="chip">${a.name}<b>${a.loop ? '循环' : '单次'} ${a.dur.toFixed(2)}s</b></span>`).join('');
+    $('actionSummary').innerHTML = meta.sheetPoses.map((p, i) => `<span class="chip">0${i + 1} ${p.label}<b>${p.action}</b></span>`).join('');
+    $('liveNote').textContent = id === 'player' ? '切换上方枪型可实时预览角色持枪外形（默认手枪）。' : '实时骨骼渲染：动作在相邻关键帧之间连续插值。';
+  }
+
+  function frame(ts) {
+    const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0.016;
+    last = ts; clock += dt;
+    const W = 760, H = 300, base = 250;
+    lctx.clearRect(0, 0, W, H);
+    const bg = lctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0b131b'); bg.addColorStop(0.7, '#101d26'); bg.addColorStop(1, '#070d12');
+    lctx.fillStyle = bg; lctx.fillRect(0, 0, W, H);
+    lctx.strokeStyle = 'rgba(120,170,190,.16)'; lctx.lineWidth = 1.5;
+    lctx.beginPath(); lctx.moveTo(30, base + 2); lctx.lineTo(W - 30, base + 2); lctx.stroke();
+    const meta = A.CHARACTER_META[current];
+    const actions = A.getActionSummary(current).map((a) => a.name);
+    // 轮播动作：每个动作展示约 1.6 秒
+    const idx = Math.floor(clock / 1.6) % actions.length;
+    const act = actions[idx];
+    const t = clock % 1.6;
+    const scale = current === 'tyrant' ? 1.0 : current === 'butcher' ? 1.35 : 2.5;
+    const cx = W / 2 + (current === 'tyrant' ? 10 : 0);
+    lctx.save(); lctx.globalAlpha = 0.35; lctx.fillStyle = '#010305';
+    lctx.beginPath(); lctx.ellipse(cx, base + 2, 76 * Math.min(1.4, scale / 1.8), 10, 0, 0, Math.PI * 2); lctx.fill();
+    lctx.restore();
+    A.drawCharacter(lctx, current, cx, base, {
+      action: act, time: t, facing: 1, scale: scale, clock: clock,
+      aimAngle: 0.04, gunType: gunType, gunRarity: 'blue', phase2: current === 'tyrant' && act === 'roar',
+    });
+    lctx.fillStyle = '#8fefff'; lctx.font = '800 16px "PingFang SC","Microsoft YaHei",sans-serif'; lctx.textAlign = 'left';
+    lctx.fillText('动作：' + act + '  (' + (idx + 1) + '/' + actions.length + ')', 20, 30);
+    lctx.fillStyle = '#7f98a5'; lctx.font = '600 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    lctx.fillText(meta.name + ' · ' + meta.role, 20, 52);
+    requestAnimationFrame(frame);
+  }
+
+  select('player');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
